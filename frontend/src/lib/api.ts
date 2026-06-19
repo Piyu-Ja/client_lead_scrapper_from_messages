@@ -33,3 +33,13 @@ export const deleteField = async (fieldId: string) => {
   const { data } = await api.delete(`/fields/${fieldId}`);
   return data;
 };
+
+export const initWhatsappSession = async (userId: string) => {
+  const { data } = await api.post(`/whatsapp/session/${userId}`);
+  return data;
+};
+
+export const checkWhatsappStatus = async (userId: string) => {
+  const { data } = await api.get(`/whatsapp/session/${userId}/status`);
+  return data;
+};
