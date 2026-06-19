@@ -24,7 +24,7 @@ async def get_session_status(session_name: str) -> dict:
     """
     Retrieve the status of a specific WAHA session.
     """
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(timeout=30.0) as client:
         try:
             response = await client.get(
                 f"{WAHA_BASE_URL}/api/sessions/{session_name}",
@@ -44,7 +44,7 @@ async def create_session(session_name: str) -> dict:
     """
     Create a new WAHA session.
     """
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(timeout=30.0) as client:
         try:
             response = await client.post(
                 f"{WAHA_BASE_URL}/api/sessions",
@@ -61,7 +61,7 @@ async def start_session(session_name: str) -> dict:
     """
     Start an existing WAHA session (if STOPPED).
     """
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(timeout=30.0) as client:
         try:
             response = await client.post(
                 f"{WAHA_BASE_URL}/api/sessions/{session_name}/start",
@@ -77,7 +77,7 @@ async def stop_session(session_name: str) -> dict:
     """
     Stop an existing WAHA session (useful if it's FAILED).
     """
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(timeout=30.0) as client:
         try:
             response = await client.post(
                 f"{WAHA_BASE_URL}/api/sessions/{session_name}/stop",
@@ -95,7 +95,7 @@ async def get_qr_code(session_name: str) -> str:
     Returns the raw image bytes or base64 (depending on the API format usage).
     We request the image format and return it as bytes.
     """
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(timeout=30.0) as client:
         try:
             # We fetch it as image directly to proxy it to frontend
             response = await client.get(
