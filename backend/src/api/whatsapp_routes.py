@@ -48,15 +48,19 @@ async def check_whatsapp_status(user_id: uuid.UUID):
     status_info = await get_session_status(session_name)
     return {"status": status_info.get("status", "NOT_FOUND")}
 
-@router.get("/whatsapp/session/{user_id}/qr", responses={200: {"content": {"image/png": {}}}})
+import base64
+
+@router.get("/whatsapp/session/{user_id}/qr")
 async def get_whatsapp_qr(user_id: uuid.UUID):
     """
     Retrieve the QR code for pairing the user's phone.
-    Returns the raw PNG image.
+    Returns a base64 encoded PNG string in JSON.
     """
     session_name = "default"
     try:
         qr_bytes = await get_qr_code(session_name)
-        return Response(content=qr_bytes, media_type="image/png")
+        b64 = base64.b64encode(qr_bytes).decode("utf-8")
+        return {"qr_code": b64}
     except Exception as e:
+        print(f"QR Error: {e}")
         raise HTTPException(status_code=404, detail="QR code not available or session not in SCAN_QR_CODE state")

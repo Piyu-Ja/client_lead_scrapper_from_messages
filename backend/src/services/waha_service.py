@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 WAHA_BASE_URL = os.getenv("WAHA_BASE_URL", "http://localhost:3000")
 WAHA_API_KEY = os.getenv("WAHA_API_KEY", "")
 
+
 def _get_headers():
     headers = {"Accept": "application/json"}
     if WAHA_API_KEY:

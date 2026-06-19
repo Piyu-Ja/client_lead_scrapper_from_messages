@@ -43,3 +43,8 @@ export const checkWhatsappStatus = async (userId: string) => {
   const { data } = await api.get(`/whatsapp/session/${userId}/status`);
   return data;
 };
+
+export const getWhatsappQr = async (userId: string) => {
+  const { data } = await api.get(`/whatsapp/session/${userId}/qr`);
+  return data.qr_code;
+};
