@@ -14,9 +14,10 @@ router = APIRouter()
 @router.post("/whatsapp/session/{user_id}")
 async def init_whatsapp_session(user_id: uuid.UUID):
     """
-    Initialize or start a WhatsApp session for a given user.
+    Initialize or start a WhatsApp session.
+    Note: WAHA Core only supports a single session named 'default'.
     """
-    session_name = str(user_id)
+    session_name = "default"
     status_info = await get_session_status(session_name)
     
     # If not found, create it
@@ -37,7 +38,7 @@ async def check_whatsapp_status(user_id: uuid.UUID):
     """
     Check the current connection status of the user's WhatsApp session.
     """
-    session_name = str(user_id)
+    session_name = "default"
     status_info = await get_session_status(session_name)
     return {"status": status_info.get("status", "NOT_FOUND")}
 
@@ -47,7 +48,7 @@ async def get_whatsapp_qr(user_id: uuid.UUID):
     Retrieve the QR code for pairing the user's phone.
     Returns the raw PNG image.
     """
-    session_name = str(user_id)
+    session_name = "default"
     try:
         qr_bytes = await get_qr_code(session_name)
         return Response(content=qr_bytes, media_type="image/png")
