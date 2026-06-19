@@ -13,7 +13,7 @@ from datetime import datetime
 
 from src.database.connection import get_db
 from src.database.models import User, Conversation, UserField, ExtractedData, Message
-from src.services.whatsapp import fetch_whatsapp_chat
+from src.services.whatsapp import fetch_whatsapp_chat, sync_waha_chats
 from src.services.ai_agent import extract_fields_from_chat
 
 router = APIRouter()
@@ -23,6 +23,9 @@ async def get_conversations(user_id: uuid.UUID, db: AsyncSession = Depends(get_d
     """
     Retrieve all conversations for a specific user.
     """
+    # Sync live WAHA chats to the database first
+    await sync_waha_chats(user_id, db)
+    
     result = await db.execute(select(Conversation).where(Conversation.user_id == user_id))
     conversations = result.scalars().all()
     return conversations
@@ -54,8 +57,8 @@ async def extract_data(conversation_id: uuid.UUID, db: AsyncSession = Depends(ge
     if conversation.extraction_count <= 3 and conversation.last_extracted_at:
         fetch_since = conversation.last_extracted_at
         
-    # Mock fetching new messages from openwhatsapp
-    new_messages = fetch_whatsapp_chat(conversation.customer_phone, limit=50, since=fetch_since)
+    # Fetch real new messages from WAHA
+    new_messages = await fetch_whatsapp_chat(conversation.customer_phone, limit=50, since=fetch_since)
     
     if not new_messages:
         return {"status": "no_new_messages", "message": "No new messages to extract"}

@@ -26,7 +26,7 @@ export default function WhatsappConnectionPage() {
         // Initial check
         const { status: initialStatus } = await checkWhatsappStatus(userId);
         setStatus(initialStatus);
-        setLoading(false);
+        
 
         // Polling
         pollInterval = setInterval(async () => {
@@ -38,7 +38,6 @@ export default function WhatsappConnectionPage() {
               try {
                 const b64 = await getWhatsappQr(userId);
                 if (b64) {
-                  console.log("Here is the file: ", b64)
                   setQrBase64(b64);
                 }
               } catch (e) {
@@ -58,8 +57,8 @@ export default function WhatsappConnectionPage() {
       } catch (error) {
         console.error('Failed to initialize session', error);
         setStatus('ERROR');
-        setLoading(false);
       }
+      setLoading(false);
     };
 
     initializeAndPoll();

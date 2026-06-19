@@ -1,28 +1,106 @@
-import random
-from datetime import datetime, timedelta
+import httpx
+from datetime import datetime, timezone
+import os
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
+from src.database.models import Conversation
+import logging
+import uuid
 
-def fetch_whatsapp_chat(customer_phone: str, limit: int = 50, since: datetime = None):
+logger = logging.getLogger(__name__)
+
+WAHA_BASE_URL = os.getenv("WAHA_BASE_URL", "http://localhost:3050")
+WAHA_API_KEY = os.getenv("WAHA_API_KEY", "")
+
+def _get_headers():
+    headers = {"Accept": "application/json"}
+    if WAHA_API_KEY:
+        headers["X-Api-Key"] = WAHA_API_KEY
+    return headers
+
+async def sync_waha_chats(user_id: uuid.UUID, db: AsyncSession):
     """
-    Mock function to simulate 'openwhatsapp' tool fetching chat history.
-    In a real MVP, this would call the WhatsApp Cloud API or a third-party wrapper.
+    Fetch chats from WAHA and sync them into the database for this user.
     """
-    # Generating some dummy messages
-    base_time = datetime.utcnow() - timedelta(days=1)
-    
-    dummy_chat = [
-        {"sender": "customer", "content": "Hi, I'm looking for a new apartment.", "timestamp": base_time},
-        {"sender": "user", "content": "Hello! I can help with that. What is your budget?", "timestamp": base_time + timedelta(minutes=5)},
-        {"sender": "customer", "content": "My budget is around $1500/month.", "timestamp": base_time + timedelta(minutes=10)},
-        {"sender": "user", "content": "Great, and what locations are you considering?", "timestamp": base_time + timedelta(minutes=15)},
-        {"sender": "customer", "content": "Mostly downtown or the north side.", "timestamp": base_time + timedelta(minutes=20)},
-        {"sender": "user", "content": "Got it. Any specific amenities like a gym or pool?", "timestamp": base_time + timedelta(minutes=25)},
-        {"sender": "customer", "content": "A gym would be nice, but not a dealbreaker.", "timestamp": base_time + timedelta(minutes=30)},
-        {"sender": "user", "content": "Can I have your email address to send you some listings?", "timestamp": base_time + timedelta(minutes=35)},
-        {"sender": "customer", "content": "Sure, it's john.doe@example.com", "timestamp": base_time + timedelta(minutes=40)},
-    ]
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        try:
+            response = await client.get(
+                f"{WAHA_BASE_URL}/api/default/chats",
+                headers=_get_headers()
+            )
+            if response.status_code != 200:
+                logger.error(f"Failed to fetch chats from WAHA: {response.text}")
+                return
+            
+            chats = response.json()
+            
+            for chat in chats:
+                chat_id = chat.get("id")
+                if not chat_id:
+                    continue
+                
+                # Check if it exists
+                result = await db.execute(
+                    select(Conversation).where(
+                        Conversation.user_id == user_id, 
+                        Conversation.customer_phone == chat_id
+                    )
+                )
+                existing = result.scalar_one_or_none()
+                
+                if not existing:
+                    new_conv = Conversation(
+                        user_id=user_id,
+                        customer_phone=chat_id,
+                        extraction_count=0
+                    )
+                    db.add(new_conv)
+            
+            await db.commit()
+        except Exception as e:
+            logger.error(f"Error syncing WAHA chats: {e}")
 
-    if since:
-        # Filter messages newer than `since`
-        dummy_chat = [msg for msg in dummy_chat if msg["timestamp"] > since]
-
-    return dummy_chat[-limit:]
+async def fetch_whatsapp_chat(customer_phone: str, limit: int = 50, since: datetime = None):
+    """
+    Fetch chat history from WAHA.
+    Returns a list of dicts: [{"sender": "customer" | "user", "content": "message", "timestamp": datetime}]
+    """
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        try:
+            response = await client.get(
+                f"{WAHA_BASE_URL}/api/default/chats/{customer_phone}/messages?limit={limit}",
+                headers=_get_headers()
+            )
+            if response.status_code != 200:
+                logger.error(f"Failed to fetch messages for {customer_phone}: {response.text}")
+                return []
+                
+            messages_data = response.json()
+            parsed_chat = []
+            
+            for msg in messages_data:
+                # We only process text messages for now
+                body = msg.get("body")
+                if not body:
+                    continue
+                    
+                sender = "user" if msg.get("fromMe") else "customer"
+                ts = msg.get("timestamp", 0)
+                msg_time = datetime.fromtimestamp(ts, tz=timezone.utc).replace(tzinfo=None)
+                
+                if since and msg_time <= since:
+                    continue
+                    
+                parsed_chat.append({
+                    "sender": sender,
+                    "content": body,
+                    "timestamp": msg_time
+                })
+                
+            # WAHA might return newest first or oldest first. We want oldest first (chronological)
+            parsed_chat.sort(key=lambda x: x["timestamp"])
+            return parsed_chat
+            
+        except Exception as e:
+            logger.error(f"Error fetching WAHA messages for {customer_phone}: {e}")
+            return []
