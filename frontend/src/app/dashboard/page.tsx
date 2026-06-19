@@ -19,6 +19,28 @@ export default function DashboardPage() {
   }, [userId, setUserId]);
 
   const { conversations, loading, extractingId, handleExtract } = useConversations(userId);
+  const [searchTerm, setSearchTerm] = React.useState("");
+
+  const filteredAndSortedConversations = React.useMemo(() => {
+    let result = conversations;
+    
+    // Filter by search term
+    if (searchTerm) {
+      const lowerSearch = searchTerm.toLowerCase();
+      result = result.filter(conv => 
+        conv.customer_phone?.toLowerCase().includes(lowerSearch)
+      );
+    }
+    
+    // Sort by recent (created_at) descending
+    result.sort((a, b) => {
+      const dateA = new Date(a.created_at || 0).getTime();
+      const dateB = new Date(b.created_at || 0).getTime();
+      return dateB - dateA;
+    });
+    
+    return result;
+  }, [conversations, searchTerm]);
 
   if (!userId) {
     return (
@@ -43,11 +65,27 @@ export default function DashboardPage() {
   return (
     <div className="p-8 max-w-5xl mx-auto">
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-extrabold text-slate-800">Conversations</h1>
-        <p className="text-slate-500 mt-2">
-          Select a conversation to trigger the AI data extraction process.
-        </p>
+      <div className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-extrabold text-slate-800">Conversations</h1>
+          <p className="text-slate-500 mt-2">
+            Select a conversation to trigger the AI data extraction process.
+          </p>
+        </div>
+        
+        {/* Search Bar */}
+        <div className="relative w-full md:w-72">
+          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          </div>
+          <input
+            type="text"
+            className="block w-full pl-10 pr-4 py-2.5 bg-white/80 border border-slate-200 rounded-2xl text-sm shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
+            placeholder="Search phone number..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
       </div>
 
       {/* Content Section */}
@@ -62,7 +100,7 @@ export default function DashboardPage() {
           </div>
         ) : (
           <ConversationList 
-            conversations={conversations} 
+            conversations={filteredAndSortedConversations} 
             onExtract={handleExtract} 
             extractingId={extractingId} 
           />
