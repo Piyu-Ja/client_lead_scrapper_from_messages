@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, Phone, ChevronRight } from 'lucide-react';
+import { Clock, Phone, ChevronRight, Check } from 'lucide-react';
 
 interface ConversationCardProps {
   conversation: any;
@@ -15,31 +15,36 @@ export const ConversationCard: React.FC<ConversationCardProps> = ({
   const isExtracted = !!conversation.last_extracted_at;
 
   return (
-    <div className="p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-      <div className="flex items-start gap-4">
-        <div className="mt-1">
-          <div className="w-10 h-10 rounded-full bg-indigo-100 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-            <Phone size={18} />
+    <div className="bg-white p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.03)] border border-slate-100 hover:shadow-[0_8px_32px_rgba(0,0,0,0.06)] transition-all duration-300">
+      <div className="flex items-center gap-5">
+        <div className="relative">
+          <div className="w-12 h-12 rounded-full bg-[#f3f4f6] flex items-center justify-center text-slate-500 shadow-inner">
+            <Phone size={20} />
           </div>
+          {isExtracted && (
+            <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-emerald-500 rounded-full border-2 border-white flex items-center justify-center">
+              <Check size={12} className="text-white" />
+            </div>
+          )}
         </div>
         <div>
-          <h3 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+          <h3 className="text-lg font-bold text-slate-800 flex items-center gap-3">
             {conversation.customer_phone}
             {isExtracted ? (
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400">
-                Extracted
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold tracking-wide uppercase bg-emerald-50 text-emerald-600">
+                Data Extracted
               </span>
             ) : (
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400">
-                Pending
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold tracking-wide uppercase bg-orange-50 text-orange-500">
+                Pending Extraction
               </span>
             )}
           </h3>
-          <div className="flex items-center gap-1.5 mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-2 mt-1 text-sm font-medium text-slate-400">
             <Clock size={14} />
             <span>
               {isExtracted 
-                ? `Last updated ${new Date(conversation.last_extracted_at).toLocaleDateString()}` 
+                ? `Updated ${new Date(conversation.last_extracted_at).toLocaleDateString()}` 
                 : 'Awaiting first extraction'}
             </span>
           </div>
@@ -47,10 +52,12 @@ export const ConversationCard: React.FC<ConversationCardProps> = ({
       </div>
       
       <button 
-        className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md transition-colors border shadow-sm ${
+        className={`inline-flex items-center gap-2 px-6 py-3 text-sm font-bold rounded-full transition-all duration-300 ${
           isExtracting 
-            ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-wait dark:bg-slate-800 dark:border-slate-700' 
-            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600 dark:hover:bg-slate-700'
+            ? 'bg-slate-100 text-slate-400 cursor-wait' 
+            : isExtracted
+              ? 'bg-white text-slate-600 border-2 border-slate-100 hover:border-slate-200 hover:bg-slate-50'
+              : 'bg-blue-600 text-white shadow-lg shadow-blue-600/20 hover:bg-blue-700 hover:shadow-blue-600/30'
         }`}
         onClick={() => onExtract(conversation.id)}
         disabled={isExtracting}
@@ -61,12 +68,12 @@ export const ConversationCard: React.FC<ConversationCardProps> = ({
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
             </svg>
-            Processing...
+            Extracting...
           </>
         ) : (
           <>
-            {isExtracted ? 'Re-extract' : 'Run Extraction'}
-            <ChevronRight size={16} className="text-slate-400" />
+            {isExtracted ? 'Re-extract' : 'Extract'}
+            <ChevronRight size={16} className={isExtracted ? "text-slate-400" : "text-blue-300"} />
           </>
         )}
       </button>

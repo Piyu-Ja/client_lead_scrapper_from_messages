@@ -29,6 +29,8 @@ app.add_middleware(
 async def root():
     return {"message": "WhatsApp AI Extractor API is running."}
 
-from src.api.routes import router
+from src.api.conversations_routes import router as conversations_router
+from src.api.fields_routes import router as fields_router
 
-app.include_router(router, prefix="/api")
+app.include_router(conversations_router, prefix="/api", tags=["conversations"])
+app.include_router(fields_router, prefix="/api", tags=["fields"])

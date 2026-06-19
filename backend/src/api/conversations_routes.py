@@ -1,3 +1,8 @@
+"""
+Conversations API Router
+
+This module provides endpoints for managing conversations and extracting data via the AI Agent.
+"""
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -15,12 +20,19 @@ router = APIRouter()
 
 @router.get("/conversations/{user_id}")
 async def get_conversations(user_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
+    """
+    Retrieve all conversations for a specific user.
+    """
     result = await db.execute(select(Conversation).where(Conversation.user_id == user_id))
     conversations = result.scalars().all()
     return conversations
 
 @router.post("/conversations/{conversation_id}/extract")
 async def extract_data(conversation_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
+    """
+    Trigger AI extraction for a specific conversation.
+    Fetches the latest messages and processes them using the configured UserFields.
+    """
     # 1. Fetch conversation
     result = await db.execute(
         select(Conversation)
@@ -84,6 +96,9 @@ async def extract_data(conversation_id: uuid.UUID, db: AsyncSession = Depends(ge
 
 @router.get("/extracted-data/{user_id}")
 async def get_extracted_data(user_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
+    """
+    Retrieve all successfully extracted data fields across all conversations for a user.
+    """
     result = await db.execute(
         select(ExtractedData)
         .join(Conversation)
@@ -92,9 +107,6 @@ async def get_extracted_data(user_id: uuid.UUID, db: AsyncSession = Depends(get_
     )
     extracted_data = result.scalars().all()
     
-    # Format for frontend
-    # We want a list of rows per conversation
-    # Or just flat data
     formatted = []
     for data in extracted_data:
         formatted.append({
@@ -105,5 +117,4 @@ async def get_extracted_data(user_id: uuid.UUID, db: AsyncSession = Depends(get_
             "value": data.value,
             "extracted_at": data.extracted_at
         })
-        
     return formatted

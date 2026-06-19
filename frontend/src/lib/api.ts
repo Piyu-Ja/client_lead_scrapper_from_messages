@@ -18,3 +18,18 @@ export const fetchExtractedData = async (userId: string) => {
   const { data } = await api.get(`/extracted-data/${userId}`);
   return data;
 };
+
+export const fetchFields = async (userId: string) => {
+  const { data } = await api.get(`/fields/${userId}`);
+  return data;
+};
+
+export const createField = async (userId: string, field: { name: string, description: string }) => {
+  const { data } = await api.post(`/fields/${userId}`, field);
+  return data;
+};
+
+export const deleteField = async (fieldId: string) => {
+  const { data } = await api.delete(`/fields/${fieldId}`);
+  return data;
+};
