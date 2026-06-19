@@ -9,6 +9,7 @@ export default function WhatsappConnectionPage() {
   const { userId } = useUser();
   const [status, setStatus] = useState<string>('LOADING');
   const [loading, setLoading] = useState(true);
+  const [qrKey, setQrKey] = useState<number>(Date.now());
 
   // Poll status every 5 seconds if we are waiting for a scan
   useEffect(() => {
@@ -32,6 +33,10 @@ export default function WhatsappConnectionPage() {
           try {
             const { status: currentStatus } = await checkWhatsappStatus(userId);
             setStatus(currentStatus);
+            
+            if (currentStatus === 'SCAN_QR_CODE') {
+              setQrKey(Date.now()); // Force QR refresh in case it timed out
+            }
             
             // If working, no need to poll as aggressively, but we keep it
             // simple and just poll constantly, or stop if WORKING
@@ -101,16 +106,16 @@ export default function WhatsappConnectionPage() {
               Open WhatsApp on your phone, tap Menu or Settings and select <strong>Linked Devices</strong>. Point your phone to this screen to capture the code.
             </p>
             
-            <div className="bg-white p-4 rounded-3xl shadow-lg border border-slate-100 inline-block">
+            <div className="bg-white p-4 rounded-3xl shadow-lg border border-slate-100 inline-block min-w-[280px] min-h-[280px] flex items-center justify-center">
               {/* Load QR code from our backend endpoint */}
               <img 
-                src={`http://localhost:8000/api/whatsapp/session/${userId}/qr?t=${new Date().getTime()}`} 
+                key={qrKey}
+                src={`http://localhost:8000/api/whatsapp/session/${userId}/qr?t=${qrKey}`} 
                 alt="WhatsApp QR Code"
                 className="w-64 h-64 object-contain rounded-xl"
                 onError={(e) => {
-                  // If image fails, WAHA might be regenerating it. Let it poll.
-                  e.currentTarget.style.display = 'none';
-                  e.currentTarget.parentElement?.classList.add('flex', 'items-center', 'justify-center', 'w-64', 'h-64', 'bg-slate-50');
+                  // Fallback if image not ready yet, keep it visible so it can retry next poll
+                  e.currentTarget.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; // transparent pixel
                 }}
               />
             </div>
