@@ -1,0 +1,55 @@
+"""
+WhatsApp Connection API Router
+
+This module provides endpoints for frontend clients to interact with
+the WAHA instance to start sessions and retrieve QR codes for WhatsApp Web pairing.
+"""
+from fastapi import APIRouter, HTTPException, Response
+import uuid
+
+from src.services.waha_service import get_session_status, create_session, start_session, get_qr_code
+
+router = APIRouter()
+
+@router.post("/whatsapp/session/{user_id}")
+async def init_whatsapp_session(user_id: uuid.UUID):
+    """
+    Initialize or start a WhatsApp session for a given user.
+    """
+    session_name = str(user_id)
+    status_info = await get_session_status(session_name)
+    
+    # If not found, create it
+    if status_info.get("status") == "NOT_FOUND":
+        await create_session(session_name)
+        return {"message": "Session created", "status": "STARTING"}
+        
+    # If stopped, start it
+    current_status = status_info.get("status")
+    if current_status == "STOPPED":
+        await start_session(session_name)
+        return {"message": "Session started", "status": "STARTING"}
+        
+    return {"message": "Session already exists", "status": current_status}
+
+@router.get("/whatsapp/session/{user_id}/status")
+async def check_whatsapp_status(user_id: uuid.UUID):
+    """
+    Check the current connection status of the user's WhatsApp session.
+    """
+    session_name = str(user_id)
+    status_info = await get_session_status(session_name)
+    return {"status": status_info.get("status", "NOT_FOUND")}
+
+@router.get("/whatsapp/session/{user_id}/qr", responses={200: {"content": {"image/png": {}}}})
+async def get_whatsapp_qr(user_id: uuid.UUID):
+    """
+    Retrieve the QR code for pairing the user's phone.
+    Returns the raw PNG image.
+    """
+    session_name = str(user_id)
+    try:
+        qr_bytes = await get_qr_code(session_name)
+        return Response(content=qr_bytes, media_type="image/png")
+    except Exception as e:
+        raise HTTPException(status_code=404, detail="QR code not available or session not in SCAN_QR_CODE state")

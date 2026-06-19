@@ -31,6 +31,8 @@ async def root():
 
 from src.api.conversations_routes import router as conversations_router
 from src.api.fields_routes import router as fields_router
+from src.api.whatsapp_routes import router as whatsapp_router
 
 app.include_router(conversations_router, prefix="/api", tags=["conversations"])
 app.include_router(fields_router, prefix="/api", tags=["fields"])
+app.include_router(whatsapp_router, prefix="/api", tags=["whatsapp"])
