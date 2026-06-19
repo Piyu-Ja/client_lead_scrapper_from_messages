@@ -38,6 +38,7 @@ export default function WhatsappConnectionPage() {
               try {
                 const b64 = await getWhatsappQr(userId);
                 if (b64) {
+                  console.log("Here is the file: ", b64)
                   setQrBase64(b64);
                 }
               } catch (e) {
@@ -53,7 +54,7 @@ export default function WhatsappConnectionPage() {
           } catch (e) {
             console.error('Failed to poll status', e);
           }
-        }, 5000);
+        }, 15000); // Poll every 15 seconds to reduce server load
       } catch (error) {
         console.error('Failed to initialize session', error);
         setStatus('ERROR');
@@ -117,7 +118,7 @@ export default function WhatsappConnectionPage() {
               {/* Load QR code from our backend endpoint */}
               {qrBase64 ? (
                 <img 
-                  src={`data:image/png;base64,${qrBase64}`} 
+                  src={`data:image/jpg;base64,${qrBase64}`} 
                   alt="WhatsApp QR Code"
                   className="w-64 h-64 object-contain rounded-xl"
                 />

@@ -6,6 +6,7 @@ the WAHA instance to start sessions and retrieve QR codes for WhatsApp Web pairi
 """
 from fastapi import APIRouter, HTTPException, Response
 import uuid
+import json
 
 from src.services.waha_service import get_session_status, create_session, start_session, stop_session, get_qr_code
 
@@ -59,7 +60,9 @@ async def get_whatsapp_qr(user_id: uuid.UUID):
     session_name = "default"
     try:
         qr_bytes = await get_qr_code(session_name)
-        b64 = base64.b64encode(qr_bytes).decode("utf-8")
+        qr_string = qr_bytes.decode("utf-8")
+        qr_json = json.loads(qr_string)
+        b64 = qr_json.get("data")
         return {"qr_code": b64}
     except Exception as e:
         print(f"QR Error: {e}")
