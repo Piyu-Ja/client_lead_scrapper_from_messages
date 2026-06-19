@@ -7,7 +7,7 @@ the WAHA instance to start sessions and retrieve QR codes for WhatsApp Web pairi
 from fastapi import APIRouter, HTTPException, Response
 import uuid
 
-from src.services.waha_service import get_session_status, create_session, start_session, get_qr_code
+from src.services.waha_service import get_session_status, create_session, start_session, stop_session, get_qr_code
 
 router = APIRouter()
 
@@ -19,17 +19,23 @@ async def init_whatsapp_session(user_id: uuid.UUID):
     """
     session_name = "default"
     status_info = await get_session_status(session_name)
+    current_status = status_info.get("status")
     
     # If not found, create it
-    if status_info.get("status") == "NOT_FOUND":
+    if current_status == "NOT_FOUND":
         await create_session(session_name)
         return {"message": "Session created", "status": "STARTING"}
         
     # If stopped, start it
-    current_status = status_info.get("status")
     if current_status == "STOPPED":
         await start_session(session_name)
         return {"message": "Session started", "status": "STARTING"}
+        
+    # If failed, restart it
+    if current_status == "FAILED":
+        await stop_session(session_name)
+        await start_session(session_name)
+        return {"message": "Session restarted", "status": "STARTING"}
         
     return {"message": "Session already exists", "status": current_status}
 

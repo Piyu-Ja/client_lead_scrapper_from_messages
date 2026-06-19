@@ -72,6 +72,22 @@ async def start_session(session_name: str) -> dict:
             logger.error(f"Error starting session {session_name}: {e}")
             raise
 
+async def stop_session(session_name: str) -> dict:
+    """
+    Stop an existing WAHA session (useful if it's FAILED).
+    """
+    async with httpx.AsyncClient() as client:
+        try:
+            response = await client.post(
+                f"{WAHA_BASE_URL}/api/sessions/{session_name}/stop",
+                headers=_get_headers()
+            )
+            response.raise_for_status()
+            return response.json()
+        except Exception as e:
+            logger.error(f"Error stopping session {session_name}: {e}")
+            raise
+
 async def get_qr_code(session_name: str) -> str:
     """
     Retrieve the QR code image for a specific WAHA session.
