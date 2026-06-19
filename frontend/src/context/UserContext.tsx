@@ -15,13 +15,18 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const stored = localStorage.getItem('current_user_id');
     if (stored) {
-      setUserId(stored);
+      const trimmed = stored.trim();
+      if (trimmed !== stored) {
+        localStorage.setItem('current_user_id', trimmed);
+      }
+      setUserId(trimmed);
     }
   }, []);
 
   const handleSetUserId = (id: string) => {
-    localStorage.setItem('current_user_id', id);
-    setUserId(id);
+    const trimmedId = id.trim();
+    localStorage.setItem('current_user_id', trimmedId);
+    setUserId(trimmedId);
   };
 
   return (

@@ -13,7 +13,7 @@ export default function DashboardPage() {
     if (!userId) {
       const id = window.prompt("Enter your User ID (from the onboard script):");
       if (id) {
-        setUserId(id);
+        setUserId(id.trim());
       }
     }
   }, [userId, setUserId]);
