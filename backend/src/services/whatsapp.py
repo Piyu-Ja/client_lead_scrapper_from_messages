@@ -1,6 +1,5 @@
 import httpx
 from datetime import datetime, timezone
-import os
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from src.database.models import Conversation
@@ -9,24 +8,21 @@ import uuid
 
 logger = logging.getLogger(__name__)
 
-WAHA_BASE_URL = os.getenv("WAHA_BASE_URL", "http://localhost:3050")
-WAHA_API_KEY = os.getenv("WAHA_API_KEY", "")
-
-def _get_headers():
+def _get_headers(waha_api_key: str | None = None) -> dict:
     headers = {"Accept": "application/json"}
-    if WAHA_API_KEY:
-        headers["X-Api-Key"] = WAHA_API_KEY
+    if waha_api_key:
+        headers["X-Api-Key"] = waha_api_key
     return headers
 
-async def sync_waha_chats(user_id: uuid.UUID, db: AsyncSession):
+async def sync_waha_chats(user_id: uuid.UUID, db: AsyncSession, waha_endpoint: str, waha_api_key: str | None = None):
     """
     Fetch chats from WAHA and sync them into the database for this user.
     """
     async with httpx.AsyncClient(timeout=30.0) as client:
         try:
             response = await client.get(
-                f"{WAHA_BASE_URL}/api/default/chats",
-                headers=_get_headers()
+                f"{waha_endpoint}/api/default/chats",
+                headers=_get_headers(waha_api_key)
             )
             if response.status_code != 200:
                 logger.error(f"Failed to fetch chats from WAHA: {response.text}")
@@ -60,7 +56,7 @@ async def sync_waha_chats(user_id: uuid.UUID, db: AsyncSession):
         except Exception as e:
             logger.error(f"Error syncing WAHA chats: {e}")
 
-async def fetch_whatsapp_chat(customer_phone: str, limit: int = 50, since: datetime = None):
+async def fetch_whatsapp_chat(customer_phone: str, waha_endpoint: str, waha_api_key: str | None = None, limit: int = 50, since: datetime = None):
     """
     Fetch chat history from WAHA.
     Returns a list of dicts: [{"sender": "customer" | "user", "content": "message", "timestamp": datetime}]
@@ -68,8 +64,8 @@ async def fetch_whatsapp_chat(customer_phone: str, limit: int = 50, since: datet
     async with httpx.AsyncClient(timeout=30.0) as client:
         try:
             response = await client.get(
-                f"{WAHA_BASE_URL}/api/default/chats/{customer_phone}/messages?limit={limit}",
-                headers=_get_headers()
+                f"{waha_endpoint}/api/default/chats/{customer_phone}/messages?limit={limit}",
+                headers=_get_headers(waha_api_key)
             )
             if response.status_code != 200:
                 logger.error(f"Failed to fetch messages for {customer_phone}: {response.text}")
