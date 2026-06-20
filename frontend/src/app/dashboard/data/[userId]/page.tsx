@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { fetchExtractedData } from '../../../../lib/api';
 import { Phone, Hash, Clock, CheckCircle } from 'lucide-react';
 import { useUser } from '../../../../context/UserContext';
+import { formatWhatsAppNumber } from '../../../../lib/utils';
 
 export default function ExtractedDataPage() {
   const { userId } = useUser();
@@ -116,7 +117,7 @@ export default function ExtractedDataPage() {
                 {pivotedData.map((row) => (
                   <tr key={row.customer_phone} className="bg-white hover:shadow-md transition-shadow duration-200 rounded-2xl overflow-hidden group">
                     <td className="px-6 py-5 whitespace-nowrap text-sm font-bold text-slate-800 rounded-l-2xl border-y border-l border-slate-100 group-hover:border-blue-100">
-                      {row.customer_phone}
+                      {formatWhatsAppNumber(row.customer_phone)}
                     </td>
                     <td className="px-6 py-5 whitespace-nowrap text-sm text-slate-400 font-medium border-y border-slate-100 group-hover:border-blue-100">
                       {new Date(row.latest_extracted_at).toLocaleString()}

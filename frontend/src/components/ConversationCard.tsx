@@ -1,5 +1,6 @@
 import React from 'react';
 import { Clock, Phone, ChevronRight, Check } from 'lucide-react';
+import { formatWhatsAppNumber } from '../lib/utils';
 
 interface ConversationCardProps {
   conversation: any;
@@ -13,6 +14,7 @@ export const ConversationCard: React.FC<ConversationCardProps> = ({
   isExtracting 
 }) => {
   const isExtracted = !!conversation.last_extracted_at;
+  const formattedPhone = formatWhatsAppNumber(conversation.customer_phone);
 
   return (
     <div className="bg-white p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.03)] border border-slate-100 hover:shadow-[0_8px_32px_rgba(0,0,0,0.06)] transition-all duration-300">
@@ -29,7 +31,7 @@ export const ConversationCard: React.FC<ConversationCardProps> = ({
         </div>
         <div className="min-w-0 flex-1">
           <h3 className="text-base sm:text-lg font-bold text-slate-800 flex flex-wrap items-center gap-2 sm:gap-3">
-            <span className="truncate" title={conversation.customer_phone}>{conversation.customer_phone}</span>
+            <span className="truncate" title={formattedPhone}>{formattedPhone}</span>
             {isExtracted ? (
               <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold tracking-wide uppercase bg-emerald-50 text-emerald-600 whitespace-nowrap shrink-0">
                 Data Extracted
