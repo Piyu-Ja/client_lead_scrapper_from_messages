@@ -16,8 +16,8 @@ export const ConversationCard: React.FC<ConversationCardProps> = ({
 
   return (
     <div className="bg-white p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.03)] border border-slate-100 hover:shadow-[0_8px_32px_rgba(0,0,0,0.06)] transition-all duration-300">
-      <div className="flex items-center gap-5">
-        <div className="relative">
+      <div className="flex items-start sm:items-center gap-4 sm:gap-5 w-full min-w-0">
+        <div className="relative shrink-0">
           <div className="w-12 h-12 rounded-full bg-[#f3f4f6] flex items-center justify-center text-slate-500 shadow-inner">
             <Phone size={20} />
           </div>
@@ -27,22 +27,22 @@ export const ConversationCard: React.FC<ConversationCardProps> = ({
             </div>
           )}
         </div>
-        <div>
-          <h3 className="text-lg font-bold text-slate-800 flex items-center gap-3">
-            {conversation.customer_phone}
+        <div className="min-w-0 flex-1">
+          <h3 className="text-base sm:text-lg font-bold text-slate-800 flex flex-wrap items-center gap-2 sm:gap-3">
+            <span className="truncate" title={conversation.customer_phone}>{conversation.customer_phone}</span>
             {isExtracted ? (
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold tracking-wide uppercase bg-emerald-50 text-emerald-600">
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold tracking-wide uppercase bg-emerald-50 text-emerald-600 whitespace-nowrap shrink-0">
                 Data Extracted
               </span>
             ) : (
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold tracking-wide uppercase bg-orange-50 text-orange-500">
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold tracking-wide uppercase bg-orange-50 text-orange-500 whitespace-nowrap shrink-0">
                 Pending Extraction
               </span>
             )}
           </h3>
           <div className="flex items-center gap-2 mt-1 text-sm font-medium text-slate-400">
-            <Clock size={14} />
-            <span>
+            <Clock size={14} className="shrink-0" />
+            <span className="truncate">
               {isExtracted 
                 ? `Updated ${new Date(conversation.last_extracted_at).toLocaleDateString()}` 
                 : 'Awaiting first extraction'}
