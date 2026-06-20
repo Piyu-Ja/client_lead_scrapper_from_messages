@@ -11,6 +11,8 @@ class User(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     username = Column(String, unique=True, nullable=False)
+    waha_endpoint = Column(String, nullable=True)
+    waha_api_key = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     fields = relationship("UserField", back_populates="user", cascade="all, delete-orphan")
