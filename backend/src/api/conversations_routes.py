@@ -9,6 +9,7 @@ from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 from typing import List, Dict, Any
 import uuid
+import os
 from datetime import datetime
 
 from src.database.connection import get_db
@@ -23,8 +24,17 @@ async def get_conversations(user_id: uuid.UUID, db: AsyncSession = Depends(get_d
     """
     Retrieve all conversations for a specific user.
     """
+    # Fetch user to get dynamic waha endpoint
+    user_res = await db.execute(select(User).where(User.id == user_id))
+    user = user_res.scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+        
+    waha_endpoint = user.waha_endpoint or os.getenv("WAHA_BASE_URL", "http://localhost:3050")
+    waha_api_key = user.waha_api_key or os.getenv("WAHA_API_KEY", "")
+
     # Sync live WAHA chats to the database first
-    await sync_waha_chats(user_id, db)
+    await sync_waha_chats(user_id, db, waha_endpoint, waha_api_key)
     
     result = await db.execute(select(Conversation).where(Conversation.user_id == user_id))
     conversations = result.scalars().all()
@@ -50,6 +60,9 @@ async def extract_data(conversation_id: uuid.UUID, db: AsyncSession = Depends(ge
     if not user or not user.fields:
         raise HTTPException(status_code=400, detail="User has no fields configured for extraction")
         
+    waha_endpoint = user.waha_endpoint or os.getenv("WAHA_BASE_URL", "http://localhost:3050")
+    waha_api_key = user.waha_api_key or os.getenv("WAHA_API_KEY", "")
+        
     # 2. Logic for fetching chat (delta vs full)
     conversation.extraction_count += 1
     
@@ -58,7 +71,7 @@ async def extract_data(conversation_id: uuid.UUID, db: AsyncSession = Depends(ge
         fetch_since = conversation.last_extracted_at
         
     # Fetch real new messages from WAHA
-    new_messages = await fetch_whatsapp_chat(conversation.customer_phone, limit=50, since=fetch_since)
+    new_messages = await fetch_whatsapp_chat(conversation.customer_phone, waha_endpoint, waha_api_key, limit=50, since=fetch_since)
     
     if not new_messages:
         return {"status": "no_new_messages", "message": "No new messages to extract"}
