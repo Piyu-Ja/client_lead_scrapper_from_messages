@@ -11,7 +11,7 @@ import os
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
-from src.database.database import get_db
+from src.database.connection import get_db
 from src.database.models import User
 from src.services.waha_service import get_session_status, create_session, start_session, stop_session, get_qr_code
 
