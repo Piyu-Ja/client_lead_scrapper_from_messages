@@ -15,7 +15,22 @@ async def lifespan(app: FastAPI):
     yield
     print("Shutting down application...")
 
-app = FastAPI(lifespan=lifespan, title="WhatsApp AI Extractor API")
+import os
+is_production = os.getenv("PRODUCTION", "0") == "1"
+
+app_kwargs = {
+    "lifespan": lifespan,
+    "title": "WhatsApp AI Extractor API"
+}
+
+if is_production:
+    app_kwargs.update({
+        "docs_url": None,
+        "redoc_url": None,
+        "openapi_url": None
+    })
+
+app = FastAPI(**app_kwargs)
 
 app.add_middleware(
     CORSMiddleware,
