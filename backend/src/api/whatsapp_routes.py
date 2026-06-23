@@ -14,8 +14,30 @@ from sqlalchemy.future import select
 from src.database.connection import get_db
 from src.database.models import User
 from src.services.waha_service import get_session_status, create_session, start_session, stop_session, get_qr_code
+from src.utils.encryption import encrypt, decrypt
+from pydantic import BaseModel
 
 router = APIRouter()
+
+class WahaConfigUpdate(BaseModel):
+    endpoint: str | None = None
+    api_key: str | None = None
+
+@router.put("/whatsapp/session/{user_id}/config")
+async def update_waha_config(user_id: uuid.UUID, config: WahaConfigUpdate, db: AsyncSession = Depends(get_db)):
+    """
+    Securely store the WAHA endpoint and API key for a client.
+    Values are encrypted before being saved to the database.
+    """
+    result = await db.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+        
+    user.waha_endpoint = encrypt(config.endpoint) if config.endpoint else None
+    user.waha_api_key = encrypt(config.api_key) if config.api_key else None
+    await db.commit()
+    return {"message": "WAHA config updated securely"}
 
 async def _get_waha_config(user_id: uuid.UUID, db: AsyncSession):
     result = await db.execute(select(User).where(User.id == user_id))
@@ -23,8 +45,8 @@ async def _get_waha_config(user_id: uuid.UUID, db: AsyncSession):
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
         
-    endpoint = user.waha_endpoint or os.getenv("WAHA_BASE_URL", "http://localhost:3050")
-    api_key = user.waha_api_key or os.getenv("WAHA_API_KEY", "")
+    endpoint = decrypt(user.waha_endpoint) if user.waha_endpoint else os.getenv("WAHA_BASE_URL", "http://localhost:3050")
+    api_key = decrypt(user.waha_api_key) if user.waha_api_key else os.getenv("WAHA_API_KEY", "")
     return endpoint, api_key
 
 @router.post("/whatsapp/session/{user_id}")

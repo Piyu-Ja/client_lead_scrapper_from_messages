@@ -1,8 +1,3 @@
-"""
-Conversations API Router
-
-This module provides endpoints for managing conversations and extracting data via the AI Agent.
-"""
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -16,6 +11,8 @@ from src.database.connection import get_db
 from src.database.models import User, Conversation, UserField, ExtractedData, Message
 from src.services.whatsapp import fetch_whatsapp_chat, sync_waha_chats
 from src.services.ai_agent import extract_fields_from_chat
+from src.utils.encryption import decrypt
+from src.services.waha_service import get_session_status
 
 router = APIRouter()
 
@@ -30,8 +27,8 @@ async def get_conversations(user_id: uuid.UUID, db: AsyncSession = Depends(get_d
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
         
-    waha_endpoint = user.waha_endpoint or os.getenv("WAHA_BASE_URL", "http://localhost:3050")
-    waha_api_key = user.waha_api_key or os.getenv("WAHA_API_KEY", "")
+    waha_endpoint = decrypt(user.waha_endpoint) if user.waha_endpoint else os.getenv("WAHA_BASE_URL", "http://localhost:3050")
+    waha_api_key = decrypt(user.waha_api_key) if user.waha_api_key else os.getenv("WAHA_API_KEY", "")
 
     # Sync live WAHA chats to the database first
     await sync_waha_chats(user_id, db, waha_endpoint, waha_api_key)
@@ -60,25 +57,57 @@ async def extract_data(conversation_id: uuid.UUID, db: AsyncSession = Depends(ge
     if not user or not user.fields:
         raise HTTPException(status_code=400, detail="User has no fields configured for extraction")
         
-    waha_endpoint = user.waha_endpoint or os.getenv("WAHA_BASE_URL", "http://localhost:3050")
-    waha_api_key = user.waha_api_key or os.getenv("WAHA_API_KEY", "")
+    waha_endpoint = decrypt(user.waha_endpoint) if user.waha_endpoint else os.getenv("WAHA_BASE_URL", "http://localhost:3050")
+    waha_api_key = decrypt(user.waha_api_key) if user.waha_api_key else os.getenv("WAHA_API_KEY", "")
         
-    # 2. Logic for fetching chat (delta vs full)
+    # Pre-flight Check: Ensure WAHA session is connected
+    status_info = await get_session_status("default", waha_endpoint, waha_api_key)
+    if status_info.get("status") != "WORKING":
+        raise HTTPException(status_code=400, detail="WhatsApp session is not connected. Please go to the WhatsApp Web tab and connect.")
+        
+    # 2. Logic for fetching chat
     conversation.extraction_count += 1
     
     fetch_since = None
     if conversation.extraction_count <= 3 and conversation.last_extracted_at:
         fetch_since = conversation.last_extracted_at
         
-    # Fetch real new messages from WAHA
-    new_messages = await fetch_whatsapp_chat(conversation.customer_phone, waha_endpoint, waha_api_key, limit=50, since=fetch_since)
+    # Fetch a large pool of new messages from WAHA
+    new_messages = await fetch_whatsapp_chat(conversation.customer_phone, waha_endpoint, waha_api_key, limit=100, since=fetch_since)
     
     if not new_messages:
         return {"status": "no_new_messages", "message": "No new messages to extract"}
         
-    # 3. Call AI Agent
+    # 3. Call AI Agent with Pagination (Token Optimization)
     fields_req = [{"name": f.name, "description": f.description} for f in user.fields]
-    extracted_json = await extract_fields_from_chat(new_messages, fields_req)
+    extracted_json = {}
+    
+    chunk_size = 20
+    # Process from newest to oldest in chunks of 20
+    for i in range(1, (len(new_messages) // chunk_size) + 2):
+        start_idx = max(0, len(new_messages) - (i * chunk_size))
+        # We pass the accumulated recent context (e.g. last 20, then last 40) 
+        # so the AI has continuous context if the data spans multiple messages
+        current_chunk = new_messages[start_idx:]
+        if not current_chunk:
+            continue
+            
+        chunk_extracted = await extract_fields_from_chat(current_chunk, fields_req)
+        
+        # Merge non-null results
+        for key, val in chunk_extracted.items():
+            if val is not None and extracted_json.get(key) is None:
+                extracted_json[key] = val
+                
+        # Check if all configured fields are found
+        all_found = True
+        for f in user.fields:
+            if extracted_json.get(f.name) is None:
+                all_found = False
+                break
+                
+        if all_found:
+            break
     
     # 4. Save extracted data
     current_time = datetime.utcnow()

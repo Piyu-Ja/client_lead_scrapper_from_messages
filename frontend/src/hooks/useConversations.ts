@@ -30,8 +30,10 @@ export const useConversations = (userId: string) => {
       await extractData(conversationId);
       // Reload to get updated timestamps and counts
       await loadConversations();
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to extract data", error);
+      const errorMsg = error.response?.data?.detail || "Failed to extract data. Please try again.";
+      alert(errorMsg);
     } finally {
       setExtractingId(null);
     }
