@@ -56,7 +56,7 @@ async def init_whatsapp_session(user_id: uuid.UUID, db: AsyncSession = Depends(g
     Note: WAHA Core only supports a single session named 'default'.
     """
     waha_endpoint, waha_api_key = await _get_waha_config(user_id, db)
-    session_name = "default"
+    session_name = str(user_id)
     
     status_info = await get_session_status(session_name, waha_endpoint, waha_api_key)
     current_status = status_info.get("status")
@@ -85,7 +85,7 @@ async def check_whatsapp_status(user_id: uuid.UUID, db: AsyncSession = Depends(g
     Check the current connection status of the user's WhatsApp session.
     """
     waha_endpoint, waha_api_key = await _get_waha_config(user_id, db)
-    session_name = "default"
+    session_name = str(user_id)
     
     status_info = await get_session_status(session_name, waha_endpoint, waha_api_key)
     return {"status": status_info.get("status", "NOT_FOUND")}
@@ -97,7 +97,7 @@ async def get_whatsapp_qr(user_id: uuid.UUID, db: AsyncSession = Depends(get_db)
     Returns a base64 encoded PNG string in JSON.
     """
     waha_endpoint, waha_api_key = await _get_waha_config(user_id, db)
-    session_name = "default"
+    session_name = str(user_id)
     
     try:
         qr_bytes = await get_qr_code(session_name, waha_endpoint, waha_api_key)

@@ -31,7 +31,7 @@ async def get_conversations(user_id: uuid.UUID, db: AsyncSession = Depends(get_d
     waha_api_key = decrypt(user.waha_api_key) if user.waha_api_key else os.getenv("WAHA_API_KEY", "")
 
     # Sync live WAHA chats to the database first
-    await sync_waha_chats(user_id, db, waha_endpoint, waha_api_key)
+    await sync_waha_chats(str(user_id), user_id, db, waha_endpoint, waha_api_key)
     
     result = await db.execute(select(Conversation).where(Conversation.user_id == user_id))
     conversations = result.scalars().all()
@@ -61,7 +61,7 @@ async def extract_data(conversation_id: uuid.UUID, db: AsyncSession = Depends(ge
     waha_api_key = decrypt(user.waha_api_key) if user.waha_api_key else os.getenv("WAHA_API_KEY", "")
         
     # Pre-flight Check: Ensure WAHA session is connected
-    status_info = await get_session_status("default", waha_endpoint, waha_api_key)
+    status_info = await get_session_status(str(user.id), waha_endpoint, waha_api_key)
     if status_info.get("status") != "WORKING":
         raise HTTPException(status_code=400, detail="WhatsApp session is not connected. Please go to the WhatsApp Web tab and connect.")
         
@@ -73,7 +73,7 @@ async def extract_data(conversation_id: uuid.UUID, db: AsyncSession = Depends(ge
         fetch_since = conversation.last_extracted_at
         
     # Fetch a large pool of new messages from WAHA
-    new_messages = await fetch_whatsapp_chat(conversation.customer_phone, waha_endpoint, waha_api_key, limit=100, since=fetch_since)
+    new_messages = await fetch_whatsapp_chat(str(user.id), conversation.customer_phone, waha_endpoint, waha_api_key, limit=100, since=fetch_since)
     
     if not new_messages:
         return {"status": "no_new_messages", "message": "No new messages to extract"}

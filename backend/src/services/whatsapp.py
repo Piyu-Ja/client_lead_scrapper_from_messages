@@ -14,14 +14,14 @@ def _get_headers(waha_api_key: str | None = None) -> dict:
         headers["X-Api-Key"] = waha_api_key
     return headers
 
-async def sync_waha_chats(user_id: uuid.UUID, db: AsyncSession, waha_endpoint: str, waha_api_key: str | None = None):
+async def sync_waha_chats(session_name: str, user_id: uuid.UUID, db: AsyncSession, waha_endpoint: str, waha_api_key: str | None = None):
     """
     Fetch chats from WAHA and sync them into the database for this user.
     """
     async with httpx.AsyncClient(timeout=30.0) as client:
         try:
             response = await client.get(
-                f"{waha_endpoint}/api/default/chats",
+                f"{waha_endpoint}/api/{session_name}/chats",
                 headers=_get_headers(waha_api_key)
             )
             if response.status_code != 200:
@@ -56,7 +56,7 @@ async def sync_waha_chats(user_id: uuid.UUID, db: AsyncSession, waha_endpoint: s
         except Exception as e:
             logger.error(f"Error syncing WAHA chats: {e}")
 
-async def fetch_whatsapp_chat(customer_phone: str, waha_endpoint: str, waha_api_key: str | None = None, limit: int = 50, since: datetime = None):
+async def fetch_whatsapp_chat(session_name: str, customer_phone: str, waha_endpoint: str, waha_api_key: str | None = None, limit: int = 50, since: datetime = None):
     """
     Fetch chat history from WAHA.
     Returns a list of dicts: [{"sender": "customer" | "user", "content": "message", "timestamp": datetime}]
@@ -64,7 +64,7 @@ async def fetch_whatsapp_chat(customer_phone: str, waha_endpoint: str, waha_api_
     async with httpx.AsyncClient(timeout=30.0) as client:
         try:
             response = await client.get(
-                f"{waha_endpoint}/api/default/chats/{customer_phone}/messages?limit={limit}",
+                f"{waha_endpoint}/api/{session_name}/chats/{customer_phone}/messages?limit={limit}",
                 headers=_get_headers(waha_api_key)
             )
             if response.status_code != 200:
