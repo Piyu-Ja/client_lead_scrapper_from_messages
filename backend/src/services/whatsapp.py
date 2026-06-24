@@ -31,7 +31,15 @@ async def sync_waha_chats(session_name: str, user_id: uuid.UUID, db: AsyncSessio
             chats = response.json()
             
             for chat in chats:
-                chat_id = chat.get("id")
+                chat_id_raw = chat.get("id")
+                if not chat_id_raw:
+                    continue
+                
+                if isinstance(chat_id_raw, dict):
+                    chat_id = chat_id_raw.get("_serialized")
+                else:
+                    chat_id = str(chat_id_raw)
+                    
                 if not chat_id:
                     continue
                 
