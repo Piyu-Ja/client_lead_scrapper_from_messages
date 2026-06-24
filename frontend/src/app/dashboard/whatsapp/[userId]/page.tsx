@@ -81,7 +81,7 @@ export default function WhatsappConnectionPage() {
       </div>
 
       <div className="bg-white/80 backdrop-blur-xl border border-white rounded-[32px] p-8 shadow-[0_8px_40px_rgb(0,0,0,0.04)] min-h-[400px] flex flex-col items-center justify-center text-center">
-        {loading ? (
+        {loading || status === 'STARTING' ? (
           <div className="flex flex-col items-center text-slate-400">
             <svg className="animate-spin h-12 w-12 text-emerald-500 mb-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
