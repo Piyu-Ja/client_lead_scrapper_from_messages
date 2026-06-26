@@ -5,7 +5,7 @@ import os
 # Ensure the parent directory is in the sys.path so we can import src
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from src.database.connection import SessionLocal
+from src.database.connection import AsyncSessionLocal
 from src.database.models import User
 from src.utils.encryption import encrypt
 
@@ -27,7 +27,7 @@ async def main():
     
     print("\nEncrypting credentials and provisioning client...")
     
-    async with SessionLocal() as db:
+    async with AsyncSessionLocal() as db:
         new_user = User(
             username=username,
             waha_endpoint=encrypt(endpoint),
